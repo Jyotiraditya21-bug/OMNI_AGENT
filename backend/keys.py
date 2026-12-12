@@ -39,10 +39,12 @@ def save_user_keys(user_id: str, groq_key: str, tavily_key: str):
     Encrypts the Groq and Tavily keys and stores them locally in keys.json.
     """
     try:
+        cleaned_groq = (groq_key or "").strip()
+        cleaned_tavily = (tavily_key or "").strip()
         data = load_keys_file()
         data[user_id] = {
-            "groq_key": groq_key,
-            "tavily_key": tavily_key
+            "groq_key": cleaned_groq,
+            "tavily_key": cleaned_tavily
         }
         save_keys_file(data)
     except Exception as e:
