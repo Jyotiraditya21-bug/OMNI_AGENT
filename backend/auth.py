@@ -45,8 +45,14 @@ def verify_google_token(token: str) -> dict:
     else:
         # Verify as an Access Token via the Google userinfo endpoint
         try:
-            url = f"https://www.googleapis.com/oauth2/v3/userinfo?access_token={token}"
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            url = "https://www.googleapis.com/oauth2/v3/userinfo"
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "User-Agent": "Mozilla/5.0",
+                    "Authorization": f"Bearer {token}",
+                },
+            )
             with urllib.request.urlopen(req, timeout=5) as response:
                 user_info = json.loads(response.read().decode("utf-8"))
             
@@ -95,8 +101,8 @@ def verify_session_token(token: str) -> str:
     """
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
-        user_id: str = payload.get("sub")
-        if user_id is None:
+        user_id = payload.get("sub")
+        if not isinstance(user_id, str) or not user_id.strip():
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token: User ID is missing."
@@ -117,5 +123,10 @@ def get_current_user(authorization: str = Header(...)) -> str:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authorization header must start with Bearer."
         )
-    token = authorization.split(" ")[1]
+    token = authorization[len("Bearer "):].strip()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authorization header is missing bearer token."
+        )
     return verify_session_token(token)
